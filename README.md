@@ -88,10 +88,10 @@ Main relationships:
 
 | Member | Student ID | Role |
 |---|---|---|
-| _to be added_ | | Database design: requirements, ERD, normalisation, DDL |
-| _to be added_ | | Database objects and security: procedures, triggers, views, roles |
-| _to be added_ | | Web back end: Flask pages and database integration |
-| _to be added_ | | Web front end, testing, performance report, slides |
+| Nguyen Khanh An | V202401290 | Database design: requirements, ERD, normalisation, DDL |
+| Dam Viet Thanh | V202401669 | Database objects and security: procedures, triggers, views, roles |
+| Nguyen Tien Khoi Nguyen | V202502936 | Web back end: Flask pages and database integration |
+| Lam Minh Tuan | V202502742 | Web front end, testing, performance report, slides |
 
 ## Project Timeline
 

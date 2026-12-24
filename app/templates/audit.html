@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<div class="card">
+  <form class="row" method="get" style="margin-bottom:12px">
+    <div><label for="date_from">From</label><input id="date_from" type="date" name="date_from" value="{{ date_from }}"></div>
+    <div><label for="date_to">To</label><input id="date_to" type="date" name="date_to" value="{{ date_to }}"></div>
+    <div><label for="table">Table</label>
+      <select id="table" name="table"><option value="">All</option>
+        {% for t in tables %}<option {{ 'selected' if request.args.get('table') == t }}>{{ t }}</option>{% endfor %}
+      </select></div>
+    <div><label for="action">Action</label>
+      <select id="action" name="action"><option value="">All</option>
+        {% for a in ('INSERT', 'UPDATE', 'DELETE') %}<option {{ 'selected' if request.args.get('action') == a }}>{{ a }}</option>{% endfor %}
+      </select></div>
+    <div><label for="record_id">Record no.</label><input id="record_id" name="record_id" type="number" min="1" style="width:110px" value="{{ request.args.get('record_id', '') }}"></div>
+    <button>Filter</button>
+    <a class="button plain" href="{{ url_for('manage.audit') }}">Reset</a>
+  </form>
+  <table class="list">
+    <thead><tr><th>When</th><th>Table</th><th>Action</th><th>Record</th><th>Web user</th>
+      <th>MySQL account</th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+      <tr>
+        <td style="white-space:nowrap">{{ a.logged_at|dt('%d %b %Y %H:%M:%S') }}</td>
+        <td>{{ a.table_name }}</td><td>{{ a.action }}</td><td>{{ a.record_id }}</td>
+        <td>{{ a.username or '' }}</td><td>{{ a.db_user }}</td>
+        <td><pre class="json">{{ a.old_values or '' }}</pre></td>
+        <td><pre class="json">{{ a.new_values or '' }}</pre></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No log entries in this period.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ m.pager(page, pages, total) }}
+</div>
+{% endblock %}

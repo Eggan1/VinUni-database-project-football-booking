@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>My bookings</h1>
+  <a class="button" href="{{ url_for('booking.book') }}">Book a pitch</a>
+</div>
+<div class="card">
+  {% if rows %}
+  <table class="list">
+    <thead><tr><th>No.</th><th>Pitch</th><th>When</th><th>Status</th>
+      <th class="num">Price</th><th class="num">Paid</th><th></th></tr></thead>
+    <tbody>
+    {% for b in rows %}
+      <tr>
+        <td>{{ b.booking_id }}</td>
+        <td>{{ b.pitch_name }} <span class="muted">({{ b.type_name }})</span></td>
+        <td>{{ b.start_time|dt }} to {{ b.end_time|dt('%H:%M') }}</td>
+        <td><span class="tag {{ b.status }}">{{ b.status|replace('_', '-') }}</span></td>
+        <td class="num">{{ b.total_price|money }}</td>
+        <td class="num">{{ b.amount_paid|money }}</td>
+        <td class="actions">
+          {% if b.status == 'confirmed' and b.start_time > now %}
+          <form class="inline" method="post" action="{{ url_for('booking.cancel', booking_id=b.booking_id) }}"
+                data-confirm="Cancel booking {{ b.booking_id }}?">
+            {{ m.csrf() }}<button class="danger small">Cancel</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="help">A booking cancelled at least 24 hours before the start is refunded in full.</p>
+  {% else %}
+  <p class="muted">You have no bookings yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

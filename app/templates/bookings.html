@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>Bookings</h1>
+  <a class="button" href="{{ url_for('booking.book') }}">New booking</a>
+</div>
+<div class="card">
+  <form class="row" method="get" style="margin-bottom:12px">
+    {% if request.args.get('customer_id') %}<input type="hidden" name="customer_id" value="{{ request.args.get('customer_id') }}">{% endif %}
+    <div><label for="date_from">From</label><input id="date_from" type="date" name="date_from" value="{{ date_from or '' }}"></div>
+    <div><label for="date_to">To</label><input id="date_to" type="date" name="date_to" value="{{ date_to or '' }}"></div>
+    <div><label for="pitch_id">Pitch</label>
+      <select id="pitch_id" name="pitch_id"><option value="">All</option>
+        {% for p in pitches %}<option value="{{ p.pitch_id }}" {{ 'selected' if request.args.get('pitch_id') == p.pitch_id|string }}>{{ p.pitch_name }}</option>{% endfor %}
+      </select></div>
+    <div><label for="status">Status</label>
+      <select id="status" name="status"><option value="">All</option>
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if request.args.get('status') == s }}>{{ s|replace('_', '-') }}</option>{% endfor %}
+      </select></div>
+    <div><label for="q">Customer name</label><input id="q" name="q" value="{{ request.args.get('q', '') }}"></div>
+    <button>Filter</button>
+    <a class="button plain" href="{{ url_for('booking.bookings') }}">Reset</a>
+  </form>
+  {% if request.args.get('customer_id') %}<p class="muted">Showing the bookings of customer {{ request.args.get('customer_id') }}.</p>{% endif %}
+  <table class="list">
+    <thead><tr>
+      <th>No.</th>
+      {{ m.sort_th('start', 'When', sort, direction) }}
+      {{ m.sort_th('pitch', 'Pitch', sort, direction) }}
+      {{ m.sort_th('customer', 'Customer', sort, direction) }}
+      {{ m.sort_th('status', 'Status', sort, direction) }}
+      {{ m.sort_th('price', 'Price', sort, direction, 'num') }}
+      <th class="num">Paid</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for b in rows %}
+      <tr>
+        <td>{{ b.booking_id }}</td>
+        <td>{{ b.start_time|dt }} to {{ b.end_time|dt('%H:%M') }}</td>
+        <td>{{ b.pitch_name }}</td>
+        <td>{{ b.customer_name }}</td>
+        <td><span class="tag {{ b.status }}">{{ b.status|replace('_', '-') }}</span></td>
+        <td class="num">{{ b.total_price|money }}</td>
+        <td class="num">{{ b.amount_paid|money }}</td>
+        <td class="actions"><a class="button plain small" href="{{ url_for('booking.detail', booking_id=b.booking_id) }}">Open</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No bookings match these filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ m.pager(page, pages, total) }}
+</div>
+{% endblock %}

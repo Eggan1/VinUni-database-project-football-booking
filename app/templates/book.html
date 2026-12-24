@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Book a pitch{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Book a pitch</h1>
+  <form method="post" id="book-form">
+    {{ m.csrf() }}
+    {% if staff %}
+    <div class="field"><label for="customer">Customer</label>
+      <input id="customer" name="customer" list="customer-list" value="{{ values.get('customer', '') }}"
+             placeholder="Type a name or phone, then pick from the list" required autocomplete="off">
+      <datalist id="customer-list">
+        {% for c in customers %}<option value="{{ c.customer_id }} | {{ c.full_name }}{% if c.phone %} | {{ c.phone }}{% endif %}">{% endfor %}
+      </datalist>
+      <div class="help">New customer? <a href="{{ url_for('manage.customer_new') }}">Add the customer first.</a></div>
+    </div>
+    {% endif %}
+    <div class="field"><label for="pitch_id">Pitch</label>
+      <select id="pitch_id" name="pitch_id" required>
+        <option value="">Choose a pitch</option>
+        {% for p in pitches %}
+          <option value="{{ p.pitch_id }}" {{ 'selected' if values.get('pitch_id') == p.pitch_id|string }}>{{ p.pitch_name }} ({{ p.type_name }})</option>
+        {% endfor %}
+      </select></div>
+    <div class="field"><label for="date">Date</label>
+      <input id="date" name="date" type="date" value="{{ values.get('date', today()) }}" min="{{ today() }}" required></div>
+    <div class="row">
+      <div class="field" style="flex:1"><label for="time">Start</label>
+        <select id="time" name="time" required>
+          {% for t in times %}<option {{ 'selected' if values.get('time') == t }}>{{ t }}</option>{% endfor %}
+        </select></div>
+      <div class="field" style="flex:1"><label for="minutes">Length</label>
+        <select id="minutes" name="minutes" required>
+          {% for n in lengths %}<option value="{{ n }}" {{ 'selected' if values.get('minutes', '90') == n|string }}>{{ n }} minutes</option>{% endfor %}
+        </select></div>
+    </div>
+    <p id="price" class="muted" aria-live="polite">Choose a pitch to see the price.</p>
+    <button>Confirm booking</button>
+    <a class="button plain" href="{{ url_for('booking.schedule', date=values.get('date', '')) }}">Back to the timetable</a>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Show the price while the form is filled in. The price comes from the
+  // database function fn_booking_price.
+  (function () {
+    var form = document.getElementById("book-form"), out = document.getElementById("price");
+    function update() {
+      if (!form.pitch_id.value || !form.date.value) return;
+      var query = new URLSearchParams({ pitch_id: form.pitch_id.value, date: form.date.value,
+                                        time: form.time.value, minutes: form.minutes.value });
+      fetch("{{ url_for('booking.price') }}?" + query).then(function (r) { return r.json(); })
+        .then(function (data) {
+          out.textContent = data.error ? data.error
+            : "Price: " + data.price.toLocaleString("en-US") + " ₫";
+        });
+    }
+    ["pitch_id", "date", "time", "minutes"].forEach(function (name) {
+      form[name].addEventListener("change", update);
+    });
+    update();
+  })();
+</script>
+{% endblock %}

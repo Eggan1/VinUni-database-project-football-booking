@@ -1,0 +1,20 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{# Column heading that sorts the list. A second click reverses the order. #}
+{% macro sort_th(key, label, sort, direction, cls="") %}
+<th class="{{ cls }}"><a href="{{ url_with(sort=key, dir='desc' if sort == key and direction == 'asc' else 'asc', page=1) }}">{{ label }}{% if sort == key %} {{ '▲' if direction == 'asc' else '▼' }}{% endif %}</a></th>
+{% endmacro %}
+
+{% macro pager(page, pages, total) %}
+<div class="pager">
+  {% if page > 1 %}<a class="button plain small" href="{{ url_with(page=page - 1) }}">Previous</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }} ({{ "{:,}".format(total) }} rows)</span>
+  {% if page < pages %}<a class="button plain small" href="{{ url_with(page=page + 1) }}">Next</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro delete_button(url, question) %}
+<form class="inline" method="post" action="{{ url }}" data-confirm="{{ question }}">
+  {{ csrf() }}<button class="danger small">Delete</button>
+</form>
+{% endmacro %}

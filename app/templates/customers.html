@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>Customers</h1>
+  <a class="button" href="{{ url_for('manage.customer_new') }}">New customer</a>
+</div>
+<div class="card">
+  <form class="row" method="get" style="margin-bottom:12px">
+    <div><label for="q">Name, email or phone</label><input id="q" name="q" value="{{ request.args.get('q', '') }}"></div>
+    <div><label for="account">Login account</label>
+      <select id="account" name="account">
+        <option value="">All</option>
+        <option value="yes" {{ 'selected' if request.args.get('account') == 'yes' }}>Has an account</option>
+        <option value="no" {{ 'selected' if request.args.get('account') == 'no' }}>No account</option>
+      </select></div>
+    <button>Search</button>
+    <a class="button plain" href="{{ url_for('manage.customers') }}">Reset</a>
+  </form>
+  <table class="list">
+    <thead><tr>
+      {{ m.sort_th('id', 'No.', sort, direction) }}
+      {{ m.sort_th('name', 'Name', sort, direction) }}
+      <th>Phone</th>
+      {{ m.sort_th('email', 'Email', sort, direction) }}
+      <th>Account</th>
+      {{ m.sort_th('since', 'Customer since', sort, direction) }}
+      <th></th>
+    </tr></thead>
+    <tbody>
+    {% for c in rows %}
+      <tr>
+        <td>{{ c.customer_id }}</td><td>{{ c.full_name }}</td><td>{{ c.phone or '' }}</td>
+        <td>{{ c.email or '' }}</td><td>{{ c.username or '' }}</td><td>{{ c.created_at|dt('%d %b %Y') }}</td>
+        <td class="actions">
+          <a class="button plain small" href="{{ url_for('booking.bookings', customer_id=c.customer_id) }}">Bookings</a>
+          <a class="button plain small" href="{{ url_for('manage.customer_edit', customer_id=c.customer_id) }}">Edit</a>
+          {{ m.delete_button(url_for('manage.customer_delete', customer_id=c.customer_id), 'Delete customer ' ~ c.full_name ~ '?') }}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">No customers match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ m.pager(page, pages, total) }}
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Price rules{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>Price rules</h1>
+  <a class="button" href="{{ url_for('manage.price_new') }}">New price rule</a>
+</div>
+<div class="card">
+  <form class="row" method="get" style="margin-bottom:12px">
+    <div><label for="type">Pitch type</label>
+      <select id="type" name="type"><option value="">All</option>
+        {% for value, label in types %}<option value="{{ value }}" {{ 'selected' if request.args.get('type') == value }}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div><label for="day">Days</label>
+      <select id="day" name="day"><option value="">All</option>
+        {% for d in ('weekday', 'weekend') %}<option {{ 'selected' if request.args.get('day') == d }}>{{ d }}</option>{% endfor %}
+      </select></div>
+    <button>Filter</button>
+    <a class="button plain" href="{{ url_for('manage.prices') }}">Reset</a>
+  </form>
+  <table class="list">
+    <thead><tr>
+      {{ m.sort_th('type', 'Pitch type', sort, direction) }}
+      {{ m.sort_th('day', 'Days', sort, direction) }}
+      {{ m.sort_th('from', 'Hours', sort, direction) }}
+      {{ m.sort_th('price', 'Price per hour', sort, direction, 'num') }}
+      <th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.type_name }}</td><td>{{ r.day_type }}</td>
+        <td>{{ r.start_time|hm }} to {{ r.end_time|hm }}</td>
+        <td class="num">{{ r.price_per_hour|money }}</td>
+        <td class="actions">
+          <a class="button plain small" href="{{ url_for('manage.price_edit', rule_id=r.price_rule_id) }}">Edit</a>
+          {{ m.delete_button(url_for('manage.price_delete', rule_id=r.price_rule_id), 'Delete this price rule?') }}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No price rules match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="help">The centre is open only during hours that have a price rule. A price change applies to new bookings only.</p>
+</div>
+{% endblock %}

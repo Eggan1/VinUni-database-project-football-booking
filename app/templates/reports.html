@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+{% if not year %}
+<h1>Reports</h1>
+<div class="card"><p class="muted">There are no bookings yet.</p></div>
+{% else %}
+<div class="spread">
+  <h1>Reports for {{ year }}</h1>
+  <form class="row" method="get">
+    <label for="year" style="margin:0">Year</label>
+    <select id="year" name="year" onchange="this.form.submit()">
+      {% for y in years %}<option {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+    </select>
+    <a class="button plain" href="{{ url_for('reports.monthly_csv') }}">Download monthly report (CSV)</a>
+  </form>
+</div>
+
+<div class="tiles">
+  <div class="tile"><div class="label">Revenue</div>
+    <div class="value">{{ "{:,.1f}".format(summary.revenue / 1000000000) }} billion ₫</div>
+    <div class="note">{% if summary.change_pct is not none %}{{ "%+.1f"|format(summary.change_pct) }}% against {{ year - 1 }}{% else %}first year of data{% endif %}</div></div>
+  <div class="tile"><div class="label">Bookings</div>
+    <div class="value">{{ "{:,}".format(summary.bookings_count) }}</div>
+    <div class="note">{{ "{:,.0f}".format(summary.hours_booked) }} hours booked</div></div>
+  <div class="tile"><div class="label">Pitch utilisation</div>
+    <div class="value">{{ "%.0f"|format(utilisation) }}%</div>
+    <div class="note">hours played out of hours open</div></div>
+  <div class="tile"><div class="label">Cancelled</div>
+    <div class="value">{{ summary.cancelled_pct }}%</div>
+    <div class="note">{{ "{:,}".format(summary.cancelled_count) }} bookings</div></div>
+  <div class="tile"><div class="label">No-show</div>
+    <div class="value">{{ summary.no_show_pct }}%</div>
+    <div class="note">{{ "{:,}".format(summary.no_show_count) }} bookings</div></div>
+</div>
+<p class="help">Revenue and hours count confirmed and completed bookings. Bookings in the future are included, so the current year is not final.</p>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Revenue by month</h2>
+    <div class="chart" data-chart='{{ {"type": "bar", "title": "Revenue by month", "unit": "₫", "labels": charts.monthly.labels, "series": [{"name": "Revenue", "values": charts.monthly["values"]}]}|tojson }}'></div>
+  </div>
+  <div class="card">
+    <h2>Monthly figures</h2>
+    <table class="list">
+      <thead><tr><th>Month</th><th class="num">Bookings</th><th class="num">Hours</th><th class="num">Revenue</th>
+        <th class="num">Change</th><th class="num">Year to date</th></tr></thead>
+      <tbody>
+      {% for r in monthly %}
+        <tr><td>{{ months[r.stat_month - 1] }}</td><td class="num">{{ "{:,}".format(r.bookings_count) }}</td>
+          <td class="num">{{ "{:,.0f}".format(r.hours_booked) }}</td><td class="num">{{ r.revenue|money }}</td>
+          <td class="num">{% if r.change_pct is not none %}{{ "%+.1f"|format(r.change_pct) }}%{% endif %}</td>
+          <td class="num">{{ r.revenue_ytd|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="help">Change is against the month before.</p>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Revenue by day, last 60 days</h2>
+    <div class="chart" data-chart='{{ {"type": "line", "title": "Revenue by day", "unit": "₫", "labels": charts.daily.labels, "series": [{"name": "Revenue of the day", "values": charts.daily.revenue}, {"name": "7-day average", "values": charts.daily.average}]}|tojson }}'></div>
+  </div>
+  <div class="card">
+    <h2>Busiest hours in {{ year }}</h2>
+    <div class="chart" data-chart='{{ {"type": "bar", "title": "Bookings per hour", "unit": "", "labels": charts.hours.labels, "series": [{"name": "Weekday", "values": charts.hours.weekday}, {"name": "Weekend day", "values": charts.hours.weekend}]}|tojson }}'></div>
+    <p class="help">Average number of bookings that start in each hour, per day, over all pitches.</p>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Pitches ranked by revenue</h2>
+    <table class="list">
+      <thead><tr><th>Rank</th><th>Pitch</th><th class="num">Revenue</th><th>Utilisation</th></tr></thead>
+      <tbody>
+      {% for p in pitches %}
+        <tr><td>{{ p.revenue_rank }}</td><td>{{ p.pitch_name }} <span class="muted">({{ p.type_name }})</span></td>
+          <td class="num">{{ p.revenue|money }}</td>
+          <td><div class="bar-cell"><span class="bar" style="width:{{ '%.0f'|format(p.utilisation * 1.2) }}px"></span>{{ "%.0f"|format(p.utilisation) }}%</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Top 10 customers by spending</h2>
+    <table class="list">
+      <thead><tr><th>Rank</th><th>Customer</th><th class="num">Bookings</th><th class="num">Spending</th></tr></thead>
+      <tbody>
+      {% for c in customers %}
+        <tr><td>{{ c.spending_rank }}</td><td>{{ c.full_name }}</td>
+          <td class="num">{{ c.bookings_count }}</td><td class="num">{{ c.spending|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Money received in {{ year }}, by method</h2>
+    <table class="list">
+      <thead><tr><th>Method</th><th class="num">Payments</th><th class="num">Net amount</th></tr></thead>
+      <tbody>
+      {% for r in methods %}
+        <tr><td>{{ r.method }}</td><td class="num">{{ "{:,}".format(r.payments) }}</td><td class="num">{{ r.net_amount|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="help">Deposits and balances minus refunds, by the date the money moved.</p>
+  </div>
+  <div class="card">
+    <h2>All years</h2>
+    <table class="list">
+      <thead><tr><th>Year</th><th class="num">Bookings</th><th class="num">Revenue</th><th class="num">Change</th>
+        <th class="num">Cancelled</th><th class="num">No-show</th></tr></thead>
+      <tbody>
+      {% for r in annual %}
+        <tr><td><a href="{{ url_for('reports.dashboard', year=r.stat_year) }}">{{ r.stat_year }}</a></td>
+          <td class="num">{{ "{:,}".format(r.bookings_count) }}</td><td class="num">{{ r.revenue|money }}</td>
+          <td class="num">{% if r.change_pct is not none %}{{ "%+.1f"|format(r.change_pct) }}%{% endif %}</td>
+          <td class="num">{{ r.cancelled_pct }}%</td><td class="num">{{ r.no_show_pct }}%</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

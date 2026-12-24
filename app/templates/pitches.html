@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Pitches{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>Pitches</h1>
+  <a class="button" href="{{ url_for('manage.pitch_new') }}">New pitch</a>
+</div>
+<div class="card">
+  <form class="row" method="get" style="margin-bottom:12px">
+    <div><label for="q">Name</label><input id="q" name="q" value="{{ request.args.get('q', '') }}"></div>
+    <div><label for="type">Type</label>
+      <select id="type" name="type"><option value="">All</option>
+        {% for value, label in types %}<option value="{{ value }}" {{ 'selected' if request.args.get('type') == value }}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div><label for="status">Status</label>
+      <select id="status" name="status"><option value="">All</option>
+        {% for s in ('active', 'maintenance') %}<option {{ 'selected' if request.args.get('status') == s }}>{{ s }}</option>{% endfor %}
+      </select></div>
+    <button>Filter</button>
+    <a class="button plain" href="{{ url_for('manage.pitches') }}">Reset</a>
+  </form>
+  <table class="list">
+    <thead><tr>
+      {{ m.sort_th('name', 'Name', sort, direction) }}
+      {{ m.sort_th('type', 'Type', sort, direction) }}
+      {{ m.sort_th('surface', 'Surface', sort, direction) }}
+      {{ m.sort_th('status', 'Status', sort, direction) }}
+      <th></th>
+    </tr></thead>
+    <tbody>
+    {% for p in rows %}
+      <tr>
+        <td>{{ p.pitch_name }}</td><td>{{ p.type_name }}</td><td>{{ p.surface }}</td>
+        <td><span class="tag {{ p.status }}">{{ p.status }}</span></td>
+        <td class="actions">
+          <a class="button plain small" href="{{ url_for('manage.pitch_edit', pitch_id=p.pitch_id) }}">Edit</a>
+          {{ m.delete_button(url_for('manage.pitch_delete', pitch_id=p.pitch_id), 'Delete ' ~ p.pitch_name ~ '?') }}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No pitches match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

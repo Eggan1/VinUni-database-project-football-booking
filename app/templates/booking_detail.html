@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Booking {{ b.booking_id }}{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>Booking {{ b.booking_id }} <span class="tag {{ b.status }}">{{ b.status|replace('_', '-') }}</span></h1>
+  <a class="button plain" href="{{ url_for('booking.schedule', date=b.start_time|dt('%Y-%m-%d')) }}">Timetable of that day</a>
+</div>
+<div class="grid2">
+  <div class="card">
+    <h2>Details</h2>
+    <table class="list">
+      <tr><th>Customer</th><td><a href="{{ url_for('booking.bookings', customer_id=b.customer_id) }}">{{ b.customer_name }}</a></td></tr>
+      <tr><th>Pitch</th><td>{{ b.pitch_name }} ({{ b.type_name }})</td></tr>
+      <tr><th>When</th><td>{{ b.start_time|dt }} to {{ b.end_time|dt('%H:%M') }} ({{ b.minutes }} minutes)</td></tr>
+      <tr><th>Price</th><td>{{ b.total_price|money }}</td></tr>
+      <tr><th>Paid</th><td>{{ b.amount_paid|money }}</td></tr>
+      <tr><th>Balance due</th><td><b>{{ due|money if b.status != 'cancelled' else '-' }}</b></td></tr>
+      <tr><th>Booked on</th><td>{{ b.created_at|dt }}</td></tr>
+      {% if b.cancelled_at %}<tr><th>Cancelled on</th><td>{{ b.cancelled_at|dt }}</td></tr>{% endif %}
+    </table>
+    {% if b.status == 'confirmed' %}
+    <div class="row" style="margin-top:14px">
+      {% if started %}
+      <form method="post" action="{{ url_for('booking.set_status', booking_id=b.booking_id) }}">
+        {{ m.csrf() }}<input type="hidden" name="status" value="completed"><button>Mark completed</button>
+      </form>
+      <form method="post" action="{{ url_for('booking.set_status', booking_id=b.booking_id) }}">
+        {{ m.csrf() }}<input type="hidden" name="status" value="no_show"><button class="plain">Mark no-show</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('booking.cancel', booking_id=b.booking_id) }}"
+            data-confirm="Cancel booking {{ b.booking_id }}?">
+        {{ m.csrf() }}<button class="danger">Cancel booking</button>
+      </form>
+    </div>
+    <p class="help">A booking cancelled at least 24 hours before the start is refunded in full.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Payments</h2>
+    <table class="list">
+      <thead><tr><th>When</th><th>Type</th><th>Method</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr><td>{{ p.paid_at|dt }}</td><td>{{ p.payment_type }}</td><td>{{ p.method }}</td>
+            <td class="num">{{ '-' if p.payment_type == 'refund' }}{{ p.amount|money }}</td></tr>
+      {% else %}
+        <tr><td colspan="4" class="muted">No payments yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if b.status != 'cancelled' and due > 0 %}
+    <form class="row" method="post" action="{{ url_for('booking.pay', booking_id=b.booking_id) }}" style="margin-top:14px">
+      {{ m.csrf() }}
+      <div><label for="amount">Amount (₫)</label>
+        <input id="amount" name="amount" type="number" min="1000" step="1000" max="{{ '%d' % due }}" value="{{ '%d' % due }}" required></div>
+      <div><label for="method">Method</label>
+        <select id="method" name="method"><option>cash</option><option>transfer</option><option>card</option></select></div>
+      <button>Record payment</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

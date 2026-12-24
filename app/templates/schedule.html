@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Timetable {{ day|dt('%d %b %Y') }}{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>Timetable: {{ day|dt('%A %d %B %Y') }}</h1>
+  <form class="row" method="get">
+    <a class="button plain" href="{{ url_for('booking.schedule', date=previous) }}">&larr; Day before</a>
+    <input type="date" name="date" value="{{ day }}" aria-label="Date">
+    <button>Show</button>
+    <a class="button plain" href="{{ url_for('booking.schedule') }}">Today</a>
+    <a class="button plain" href="{{ url_for('booking.schedule', date=following) }}">Day after &rarr;</a>
+  </form>
+</div>
+<div class="card">
+  <div class="key" style="margin-bottom:10px">
+    <span><i style="background:#dcfce7"></i>Free: click to book</span>
+    <span><i style="background:#93c5fd"></i>Booked</span>
+    {% if staff %}
+    <span><i style="background:#cbd5e1"></i>Completed</span>
+    <span><i style="background:#fcd34d"></i>No-show</span>
+    {% endif %}
+    <span><i style="background:#eef0f2"></i>Not available (past, closed or maintenance)</span>
+  </div>
+  <div class="timetable-wrap">
+  <table class="timetable">
+    <thead><tr><th></th>
+      {% for p in pitches %}
+        <th>{{ p.pitch_name }}<small>{{ p.type_name }}{% if p.status != 'active' %}, maintenance{% endif %}</small></th>
+      {% endfor %}
+    </tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td class="time">{{ row.slot|dt('%H:%M') }}</td>
+        {% for cell in row.cells %}
+          {% if cell.kind == 'booked' %}
+            <td class="booked {{ cell.booking.status if staff }}" rowspan="{{ cell.span }}">
+              {% if staff %}
+                <a href="{{ url_for('booking.detail', booking_id=cell.booking.booking_id) }}"
+                   title="Booking {{ cell.booking.booking_id }}, {{ cell.booking.start_time|dt('%H:%M') }} to {{ cell.booking.end_time|dt('%H:%M') }}">{{ cell.booking.customer_name }}</a>
+              {% else %}Booked{% endif %}
+            </td>
+          {% elif cell.kind == 'free' %}
+            <td class="free"><a href="{{ url_for('booking.book', pitch_id=cell.pitch_id, date=day, time=cell.start|dt('%H:%M')) }}"
+                               title="Book from {{ cell.start|dt('%H:%M') }}">+</a></td>
+          {% else %}
+            <td class="closed"></td>
+          {% endif %}
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

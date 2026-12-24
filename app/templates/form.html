@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {{ m.csrf() }}
+    {% for f in fields %}
+    <div class="field">
+      <label for="{{ f.name }}">{{ f.label }}</label>
+      {% if f.kind == 'select' %}
+        <select id="{{ f.name }}" name="{{ f.name }}" {{ 'required' if f.required }}>
+          {% for value, label in f.options %}
+            <option value="{{ value }}" {{ 'selected' if value == f.value|string }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input id="{{ f.name }}" name="{{ f.name }}" type="{{ f.kind }}" value="{{ f.value }}"
+               {{ 'required' if f.required }} {% if f.kind == 'number' %}min="1" step="1000"{% endif %}
+               {% if f.kind == 'password' %}autocomplete="new-password"{% endif %}>
+      {% endif %}
+      {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    <button>Save</button>
+    <a class="button plain" href="{{ back }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

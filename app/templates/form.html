@@ -17,7 +17,7 @@
         </select>
       {% else %}
         <input id="{{ f.name }}" name="{{ f.name }}" type="{{ f.kind }}" value="{{ f.value }}"
-               {{ 'required' if f.required }} {% if f.kind == 'number' %}min="1" step="1000"{% endif %}
+               {{ 'required' if f.required }} {% if f.kind == 'number' %}min="1000" step="1000"{% endif %}
                {% if f.kind == 'password' %}autocomplete="new-password"{% endif %}>
       {% endif %}
       {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}

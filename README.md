@@ -14,7 +14,7 @@ A small football centre usually takes bookings by phone or chat and writes them 
 - Deposits and refunds are hard to track.
 - The owner cannot see which pitches and hours make money.
 
-Our system keeps pitches, customers, bookings and payments in one MySQL database. The database itself refuses a booking that overlaps another one on the same pitch, calculates the price from the price rules, and keeps a log of every change. A web site lets customers book a pitch, lets front-desk staff manage bookings and payments, and shows the owner daily, monthly and annual reports.
+Our system keeps pitches, customers, bookings and payments in one MySQL database. The database itself refuses a booking that overlaps another one on the same pitch, calculates the price from the price rules, and logs booking changes, new payments and price updates. A web site lets customers book a pitch, lets front-desk staff manage bookings and payments, and shows the owner daily, monthly and annual reports.
 
 ## Functional Requirements
 
@@ -83,6 +83,73 @@ Main relationships:
 | Back end | Python 3 with Flask, PyMySQL driver |
 | Front end | HTML, CSS and JavaScript (server-rendered pages) |
 | Tools | MySQL Workbench, Git and GitHub |
+
+## How to Run
+
+You need MySQL 8.4 running on your computer, Python 3 (we used 3.12 and 3.13), and Git.
+
+1. Get the code:
+
+   ```
+   git clone https://github.com/Eggan1/VinUni-database-project-football-booking.git
+   cd VinUni-database-project-football-booking
+   ```
+
+2. Create a Python environment and install the packages.
+
+   Windows (PowerShell):
+
+   ```
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   copy .env.example .env
+   ```
+
+   macOS or Linux:
+
+   ```
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   cp .env.example .env
+   ```
+
+   If PowerShell refuses to run `Activate.ps1`, use the Command Prompt and run `.venv\Scripts\activate.bat`.
+
+3. Open `.env` and fill in `MYSQL_ADMIN_USER` and `MYSQL_ADMIN_PASSWORD`: a MySQL account that may create databases and users, such as `root`. Leave the other empty values empty. The next step fills them with random passwords and keys. Never commit `.env`.
+
+4. Build the database `football_booking`, the three MySQL accounts and the sample data (about one minute):
+
+   ```
+   python scripts/setup_db.py
+   ```
+
+   Add `--reset` to delete the database and build it again.
+
+5. Run the tests:
+
+   ```
+   python -m unittest discover -v
+   ```
+
+6. Start the web site and open http://127.0.0.1:5000
+
+   ```
+   python run.py
+   ```
+
+Demo logins (sample data only):
+
+| Role | User name | Password |
+|---|---|---|
+| Admin | `admin` | `Admin#2026` |
+| Staff | `staff1` to `staff3` | `Staff#2026` |
+| Customer | `customer1` to `customer100` | `Customer#2026` |
+
+**Same numbers every time.** The sample data has a fixed random seed and a fixed "today", 27 December 2026, so every build gives the same 115,317 bookings and the same report numbers. In the reports, choose the year 2026. For a live demo with bookings around the real date, use `python scripts/setup_db.py --reset --today`; the numbers are then different.
+
+**Timings.** `python scripts/benchmark.py` measures the tuning steps again and overwrites `docs/performance.md` with the times of your computer.
 
 ## Team Members and Roles
 

@@ -16,7 +16,7 @@ The full list is in the [README](../README.md). The design rests on these rules:
 | R4 | A deposit, a balance and a refund are separate payment rows. Refund rows are positive amounts and count as negative money. | `payments.payment_type`, `CHECK (amount > 0)` |
 | R5 | Cancelling at least 24 hours before the start refunds what was paid. Later cancellation refunds nothing. | Procedure `sp_cancel_booking` |
 | R6 | Passwords are never stored. Phone numbers are stored encrypted. | `users.password_salt/hash`, `customers.phone_enc` |
-| R7 | Every insert, update and delete on the main tables is logged. | Triggers writing to `audit_log` |
+| R7 | These changes are logged with the web user and the MySQL account: every insert, update and delete of a booking; new payments; updates of price rules, pitches and user accounts. Changes to customers are not logged yet. | Triggers writing to `audit_log` |
 
 ## 2. ERD
 
@@ -56,7 +56,29 @@ Each table has a single-column key (or a composite key in the two special tables
   - `bookings.total_price` can be calculated from `price_rules`. We store it because the rules can change after the booking was made, and the customer must keep the agreed price.
   - `daily_pitch_stats` is a summary table that repeats data from `bookings`. It is refreshed by a procedure and exists only to make the daily, monthly and annual reports fast.
 
-## 5. Task division
+## 5. Answers to the peer review (Group 9)
+
+**Concurrent bookings.** The booking procedure starts a transaction and locks the pitch row with `SELECT ... FOR UPDATE`, so requests for the same pitch wait for each other, while other pitches are not blocked. A `BEFORE INSERT/UPDATE` trigger then refuses a row that overlaps an active booking on that pitch. Tests in `tests/test_database.py`: overlapping times are refused; eight connections at once, exactly one succeeds; back-to-back bookings both succeed.
+
+**Price across rate bands.** Each 30-minute piece is charged at half the hourly rate of the band it falls in. Example for a 5-a-side pitch on a weekday with bands 06:00–16:00 at 300,000 VND/hour and 16:00–23:00 at 500,000 VND/hour, booking 15:30 to 17:00:
+
+| Piece | Band | Charge (VND) |
+|---|---|---|
+| 15:30–16:00 | off-peak | 150,000 |
+| 16:00–16:30 | peak | 250,000 |
+| 16:30–17:00 | peak | 250,000 |
+| **Total** | | **650,000** |
+
+All rates are whole hundreds of thousands, so halves are exact and no rounding is needed. The total is saved in `bookings.total_price`, so a later change to `price_rules` does not change it. A booking that touches a time with no price rule (the centre is closed) is refused.
+
+**Refunds in reports.** We keep two reports, because they answer different questions:
+
+- **Revenue report** (`daily_pitch_stats`): by the day the match is played, counting only `confirmed` and `completed` bookings at `total_price`. A cancelled booking counts 0.
+- **Cash report** (from `payments`): by `paid_at`, refunds as negative amounts, so it shows net cash collected.
+
+Example: a booking for 5 Jan, deposit of 100,000 VND paid on 30 Dec, cancelled on 2 Jan (more than 24 hours before the start) and refunded on 2 Jan. The cash report shows +100,000 in December and −100,000 in January (net 0 over both months). The revenue report shows 0 for 5 Jan.
+
+## 6. Task division
 
 From the roles in the README; the dates follow the project timeline.
 

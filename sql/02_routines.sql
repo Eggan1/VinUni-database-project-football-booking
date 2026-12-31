@@ -235,6 +235,11 @@ BEGIN
     IF v_role IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Unknown or inactive user';
     END IF;
+    -- The customer MySQL account may only act for customers, never as staff.
+    IF v_role <> 'customer' AND USER() LIKE 'fb\_customer@%' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'This connection can only act for a customer';
+    END IF;
 
     IF v_role = 'customer' THEN
         SELECT customer_id INTO v_own_customer_id FROM customers
@@ -297,6 +302,11 @@ BEGIN
     WHERE user_id = p_actor_user_id AND is_active = 1;
     IF v_role IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Unknown or inactive user';
+    END IF;
+    -- The customer MySQL account may only act for customers, never as staff.
+    IF v_role <> 'customer' AND USER() LIKE 'fb\_customer@%' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'This connection can only act for a customer';
     END IF;
 
     START TRANSACTION;

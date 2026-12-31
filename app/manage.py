@@ -119,7 +119,7 @@ def customer_delete(customer_id):
         db.execute("DELETE FROM customers WHERE customer_id = %s", (customer_id,))
         flash("Customer deleted.", "ok")
     except db.MySQLError as error:
-        if error.args and error.args[0] == 1451:
+        if error.args and error.args[0] in db.ROW_IN_USE:
             flash("This customer has bookings, so it cannot be deleted.", "error")
         else:
             flash(db.friendly(error), "error")
@@ -219,7 +219,7 @@ def pitch_delete(pitch_id):
         db.execute("DELETE FROM pitches WHERE pitch_id = %s", (pitch_id,))
         flash("Pitch deleted.", "ok")
     except db.MySQLError as error:
-        if error.args and error.args[0] == 1451:
+        if error.args and error.args[0] in db.ROW_IN_USE:
             flash("This pitch has bookings, so it cannot be deleted."
                   " Set its status to maintenance instead.", "error")
         else:

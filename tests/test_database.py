@@ -364,6 +364,13 @@ class Security(Base):
             self.assertEqual(error_code(customer, sql), ROUTINE_DENIED, sql)
         columns = run(customer, "SELECT * FROM v_public_schedule LIMIT 1")[0].keys()
         self.assertEqual(sorted(columns), ["end_time", "pitch_id", "start_time"])
+        # Passing the id of a staff member does not give staff rights.
+        self.assertIn("only act for a customer", error_text(
+            customer, "CALL sp_create_booking(%s, %s, %s, %s, %s)",
+            (F["staff_id"], F["customer_b"], F["pitch_id"], at(MONDAY, 10), at(MONDAY, 11))))
+        bid = book(staff, F["staff_id"], F["customer_b"], at(MONDAY, 12), at(MONDAY, 13))["booking_id"]
+        self.assertIn("only act for a customer", error_text(
+            customer, "CALL sp_cancel_booking(%s, %s)", (F["staff_id"], bid)))
 
     def test_staff_account_is_limited(self):
         for sql in ("SELECT * FROM users", "SELECT * FROM audit_log",

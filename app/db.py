@@ -54,6 +54,11 @@ def call(procedure, *args):
         return rows
 
 
+# "Row is used by other rows". MySQL 8.0 reports 1217 instead of 1451 when the
+# account may not read the other table.
+ROW_IN_USE = (1451, 1217)
+
+
 def friendly(error):
     """Turn a MySQL error into a message for the user."""
     code = error.args[0] if error.args else 0
@@ -62,7 +67,7 @@ def friendly(error):
         return text
     if code == 1062:
         return "That value is already used by another record."
-    if code == 1451:
+    if code in ROW_IN_USE:
         return "This record is used by other records, so it cannot be deleted."
     if code == 1452:
         return "The record it refers to does not exist."

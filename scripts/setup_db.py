@@ -3,6 +3,7 @@
     python scripts/setup_db.py            create the database and load the sample data
     python scripts/setup_db.py --reset    drop the database first, then rebuild it
     python scripts/setup_db.py --small    load only about two months of data (fast)
+    python scripts/setup_db.py --today    sample data up to the real date, not the fixed one
 
 Steps: create .env if it is missing, run sql/00 to 05, give the three MySQL
 accounts their passwords, load the sample data, add the tuning indexes
@@ -13,6 +14,7 @@ import os
 import secrets
 import sys
 import time
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import DB_NAME, ENV_PATH, ROLE_ACCOUNTS, ROOT, connect_admin, load_env  # noqa: E402
@@ -82,7 +84,10 @@ def main():
     parser.add_argument("--reset", action="store_true",
                         help="drop the database first")
     parser.add_argument("--small", action="store_true",
-                        help="load about two months of data instead of three years")
+                        help="load about two months of data instead of five years")
+    parser.add_argument("--today", action="store_true",
+                        help="build the sample data around the real date instead of"
+                             " %s (the numbers then differ from the report)" % seed.AS_OF)
     args = parser.parse_args()
 
     env = ensure_env()
@@ -114,7 +119,8 @@ def main():
     print("Set the passwords of fb_admin, fb_staff and fb_customer")
 
     print("Loading the sample data (seed %d)" % seed.SEED)
-    first, last = seed.seed(conn, env["APP_AES_KEY"], small=args.small)
+    first, last = seed.seed(conn, env["APP_AES_KEY"], small=args.small,
+                            now=datetime.now() if args.today else None)
 
     print("Adding the tuning indexes")
     for name in SQL_AFTER_DATA:

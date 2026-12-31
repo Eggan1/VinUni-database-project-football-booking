@@ -1,10 +1,11 @@
 """Generate the sample data.
 
-Everything comes from one random generator with a fixed seed, so every run
-produces the same customers and the same bookings. Only two things depend on
-the day the script is run: bookings before today are closed (completed,
-cancelled or no-show), bookings from today on are open, and the data ends
-45 days after today.
+Everything comes from one random generator with a fixed seed and a fixed
+"today" (AS_OF), so every run on every machine produces the same rows and the
+same report numbers. Bookings before that day are closed (completed, cancelled
+or no-show), bookings from that day on are open, and the data ends 45 days
+after it. Another day gives other random rows; setup_db.py --today uses the
+real date, which is handy for a live demo.
 
 No real people are in the data: names are random combinations of common
 Vietnamese names, phone numbers are random digits, emails use example.com.
@@ -17,6 +18,7 @@ from datetime import date, datetime, timedelta
 
 SEED = 3030
 START_DATE = date(2022, 1, 1)
+AS_OF = date(2026, 12, 27)          # the "today" of the sample data
 DAYS_AHEAD = 45
 OPEN_HOUR, CLOSE_HOUR = 6, 23
 
@@ -91,9 +93,11 @@ def _demand(hour, weekday, month, year, pitch_type):
     return min(p, 0.97)
 
 
-def seed(conn, app_key, small=False, log=print):
+def seed(conn, app_key, small=False, now=None, log=print):
+    """Load the sample data. `now` is the moment the data pretends to be made."""
     rng = random.Random(SEED)
-    today = date.today()
+    now = now or datetime.combine(AS_OF, datetime.min.time()) + timedelta(hours=12)
+    today = now.date()
     start_date = today - timedelta(days=60) if small else START_DATE
     end_date = today + timedelta(days=DAYS_AHEAD)
     n_customers = 100 if small else 800
@@ -168,7 +172,6 @@ def seed(conn, app_key, small=False, log=print):
     # --- bookings ---------------------------------------------------------------
     t0 = time.time()
     rows = []
-    now = datetime.now()
     day = start_date
     while day <= end_date:
         for pitch in pitches:
